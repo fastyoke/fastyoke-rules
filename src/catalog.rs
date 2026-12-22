@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The rule catalogue: one id vocabulary, kebab-case and namespaced by
 //! family, each rule with a default severity, a summary, a fix hint and a

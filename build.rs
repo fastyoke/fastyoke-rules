@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Sets `cfg(fastyoke_monorepo)` when the crate sits in the FastYoke
 //! monorepo, next to the language corpus, the language site, the Studio

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `seed/*` — the demo or starter data a document ships: whether every
 //! workflow lane has a job, whether seeded references resolve, and whether

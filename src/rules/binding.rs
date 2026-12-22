@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! `binding/*` — primitive bindings: the Studio's Automations panel wires a
 //! built-in primitive (an aggregator, a field mutator) to a trigger.
