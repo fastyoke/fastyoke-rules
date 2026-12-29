@@ -377,7 +377,7 @@ fn jsonlogic_body(guard: &Value) -> Option<Value> {
                 body.remove("kind");
                 Some(Value::Object(body))
             }
-            Some("related_count" | "related_sum") => None,
+            Some("related_count" | "related_sum" | "related_all") => None,
             _ => Some(guard.clone()),
         },
         other => Some(other.clone()),
@@ -399,6 +399,43 @@ fn unknown_operator(value: &Value) -> Option<String> {
     }
 }
 
+/// The most clauses a `related_all` guard may carry (the engine's
+/// `MAX_RELATED_CLAUSES`; this crate doesn't depend on the engine).
+const MAX_RELATED_CLAUSES: usize = 8;
+
+/// A related comparison's problem: an unknown operator or a non-numeric `n`.
+fn comparison_problem(v: &Value) -> Option<String> {
+    let op = v.get("op").and_then(Value::as_str).unwrap_or("");
+    if !["==", "!=", "<", "<=", ">", ">="].contains(&op) {
+        Some(format!("unknown comparison '{op}'"))
+    } else if !v.get("n").is_some_and(Value::is_number) {
+        Some("n is not a number".to_owned())
+    } else {
+        None
+    }
+}
+
+/// A `related_all` guard's problem: a clause count outside 1 to 8, a clause
+/// without a label, or a clause whose comparison is malformed.
+fn related_all_problem(guard: &Value) -> Option<String> {
+    let Some(clauses) = guard.get("clauses").and_then(Value::as_array) else {
+        return Some("related_all has no clauses".to_owned());
+    };
+    if clauses.is_empty() || clauses.len() > MAX_RELATED_CLAUSES {
+        return Some(format!(
+            "related_all takes 1 to {MAX_RELATED_CLAUSES} clauses"
+        ));
+    }
+    clauses.iter().enumerate().find_map(|(i, c)| {
+        let label = c.get("label").and_then(Value::as_str).unwrap_or("").trim();
+        if label.is_empty() {
+            Some(format!("clause {} has no label", i + 1))
+        } else {
+            comparison_problem(c).map(|p| format!("clause {}: {p}", i + 1))
+        }
+    })
+}
+
 /// A guard that is not an object, or uses an unknown operator.
 #[derive(Debug)]
 pub struct MalformedGuard;
@@ -417,18 +454,20 @@ impl Rule for MalformedGuard {
                     unknown_operator(&body).map(|op| format!("unknown operator '{op}'"))
                 } else {
                     // A related-record guard: a known operator, a numeric
-                    // `n`, and a JSONLogic remainder.
-                    let op = guard.get("op").and_then(Value::as_str).unwrap_or("");
-                    if !["==", "!=", "<", "<=", ">", ">="].contains(&op) {
-                        Some(format!("unknown comparison '{op}'"))
-                    } else if !guard.get("n").is_some_and(Value::is_number) {
-                        Some("n is not a number".to_owned())
-                    } else {
+                    // `n` (on each clause of a `related_all`), and a
+                    // JSONLogic remainder.
+                    let comparison =
+                        if guard.get("kind").and_then(Value::as_str) == Some("related_all") {
+                            related_all_problem(guard)
+                        } else {
+                            comparison_problem(guard)
+                        };
+                    comparison.or_else(|| {
                         guard
                             .get("remainder")
                             .and_then(unknown_operator)
                             .map(|op| format!("unknown operator '{op}' in the remainder"))
-                    }
+                    })
                 };
                 if let Some(detail) = detail {
                     out.push(finding(
@@ -1096,6 +1135,32 @@ impl Rule for IdempotencyOmitted {
             );
             found.suggestion = Some(Suggestion::suggest_retry_key(&board.entity));
             out.push(found);
+        }
+    }
+}
+
+/// A workflow that says `enforce actors` but names no `by` role on any
+/// transition. Nothing is restricted, which is rarely what the author meant.
+#[derive(Debug)]
+pub struct EnforceActorsEmpty;
+impl Rule for EnforceActorsEmpty {
+    fn id(&self) -> &'static str {
+        "fsm/enforce-actors-empty"
+    }
+    fn check(&self, input: &RuleInput, out: &mut Vec<Finding>) {
+        for board in &input.boards {
+            if !board.enforce_actors || board.transitions.iter().any(|t| !t.actors.is_empty()) {
+                continue;
+            }
+            out.push(finding(
+                self,
+                format!("{}/enforce_actors", board.path()),
+                Some(Subject::new("board", board.entity.clone())),
+                format!(
+                    "workflow '{}' enforces actors but no transition names `by`, so nothing is restricted",
+                    board.entity
+                ),
+            ));
         }
     }
 }

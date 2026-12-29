@@ -222,6 +222,43 @@ fn a_related_guard_is_well_formed_and_a_bad_operator_is_not() {
 }
 
 #[test]
+fn a_related_all_guard_is_well_formed_and_a_bad_clause_is_not() {
+    let mut doc = minimal();
+    let clause = json!({ "label": "Two notes", "agg": "count", "source": { "entity": "Note" },
+        "where": null, "op": ">=", "n": 2 });
+    doc["boards"][0]["transitions"][0]["guard"] =
+        json!({ "kind": "related_all", "clauses": [clause.clone()] });
+    assert!(!has(
+        &lint_compiled(&doc, Profile::Tenant),
+        "fsm/malformed-guard"
+    ));
+    for bad in [
+        json!({ "kind": "related_all", "clauses": [] }),
+        json!({ "kind": "related_all", "clauses": [{ "label": "", "op": ">=", "n": 1 }] }),
+        json!({ "kind": "related_all", "clauses": [{ "label": "x", "op": "~", "n": 1 }] }),
+        json!({ "kind": "related_all", "clauses": vec![clause.clone(); 9] }),
+    ] {
+        doc["boards"][0]["transitions"][0]["guard"] = bad.clone();
+        assert!(
+            has(&lint_compiled(&doc, Profile::Tenant), "fsm/malformed-guard"),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn a_related_all_value_in_a_browser_position_is_flagged() {
+    let mut doc = minimal();
+    doc["pages"] = json!([{ "slug": "home", "kind": "list_page", "entity_name": null, "blocks": [
+        { "id": "a", "type": "action_button", "config": { "label": "Go", "visible_when": { "kind": "related_all", "clauses": [] } } }
+    ]}]);
+    assert!(has(
+        &lint_compiled(&doc, Profile::Tenant),
+        "effect/set-expression-in-browser-position"
+    ));
+}
+
+#[test]
 fn schema_dialects_are_normalized_and_noted() {
     let schema = json!({
         "initial": "draft",
@@ -1440,4 +1477,225 @@ fn bare_schema_findings_point_into_the_schema() {
         "{:#?}",
         report.findings
     );
+}
+
+// ── playbook/* ──────────────────────────────────────────────────────────
+
+fn pcol(name: &str) -> Value {
+    json!({ "Col": { "source": 0, "path": { "TopLevel": name } } })
+}
+
+#[allow(clippy::needless_pass_by_value)] // `json!` reads its operands
+fn eq(a: Value, b: Value) -> Value {
+    json!({ "BinOp": ["Eq", a, b] })
+}
+
+fn run_scope() -> Value {
+    eq(pcol("playbook_run_id"), json!({ "Param": "this" }))
+}
+
+#[allow(clippy::needless_pass_by_value)] // `json!` reads its operands
+fn count_clause(label: &str, entity: &str, filter: Value) -> Value {
+    json!({ "label": label, "agg": "count", "source": { "entity": entity },
+            "where": filter, "op": ">=", "n": 1 })
+}
+
+#[allow(clippy::needless_pass_by_value)] // `json!` reads its operands
+fn gate(clause: Value) -> Value {
+    json!({ "kind": "related_all", "clauses": [clause] })
+}
+
+/// `all <entity> where <filter> are Approved`, lowered.
+#[allow(clippy::needless_pass_by_value)] // `json!` reads its operands
+fn all_are_clause(filter: Value) -> Value {
+    json!({ "label": "all", "agg": "count", "source": { "builtin": "Jobs" },
+            "where": { "BinOp": ["And",
+                { "BinOp": ["Ne", pcol("current_state"), { "Literal": { "String": "Approved" } }] },
+                { "InSubquery": [{ "path": { "TopLevel": "context_record_id" }, "source": 0 },
+                    { "from": { "Entity": "permit" }, "projections": [], "filter": filter }] }
+            ] },
+            "op": "==", "n": 0 })
+}
+
+/// A Playbook overlay whose run board gates every forward stage.
+fn playbook_doc() -> Value {
+    let mut doc = minimal();
+    doc["catalog"] = json!({ "kind": "playbook" });
+    let scoped = gate(count_clause("Tasks", "task", run_scope()));
+    let edge = |event: &str, from: &str, to: &str, guard: &Value| json!({ "event": event, "from": from, "to": to, "guard": guard });
+    let states: Vec<Value> = [
+        "Scoping",
+        "Planning",
+        "Executing",
+        "Verifying",
+        "Closing",
+        "Closed",
+    ]
+    .iter()
+    .map(|s| json!({ "name": s, "is_initial": *s == "Scoping" }))
+    .collect();
+    doc["boards"] = json!([{
+        "entity_name": "sample_launch_run",
+        "states": states,
+        "transitions": [
+            edge("confirm_scope", "Scoping", "Planning", &scoped),
+            edge("start_execution", "Planning", "Executing", &scoped),
+            edge("replan", "Executing", "Planning", &Value::Null),
+            edge("start_verification", "Executing", "Verifying", &scoped),
+            edge("start_closing", "Verifying", "Closing", &scoped),
+            edge("close", "Closing", "Closed", &scoped)
+        ],
+        "terminal_states": ["Closed"],
+        "idempotency": { "parts": ["job", "event", "client_key"] }
+    }]);
+    doc
+}
+
+fn playbook_ids(doc: &Value) -> Vec<String> {
+    lint_compiled(doc, Profile::Tenant)
+        .findings
+        .iter()
+        .filter(|f| f.rule.starts_with("playbook/"))
+        .map(|f| f.rule.clone())
+        .collect()
+}
+
+#[test]
+fn a_complete_playbook_board_is_clean() {
+    assert_eq!(playbook_ids(&playbook_doc()), Vec::<String>::new());
+}
+
+#[test]
+fn a_playbook_gate_must_count_only_this_run() {
+    let set_guard = |doc: &mut Value, guard: Value| {
+        doc["boards"][0]["transitions"][1]["guard"] = guard;
+    };
+    let unscoped = [
+        gate(count_clause(
+            "Permits",
+            "permit",
+            eq(pcol("owner"), json!({ "Param": "this" })),
+        )),
+        gate(count_clause("Permits", "permit", Value::Null)),
+        gate(all_are_clause(Value::Null)),
+        gate(
+            json!({ "label": "Stock", "agg": "count", "source": { "builtin": "InventoryStock" },
+                    "where": eq(pcol("location_id"), json!({ "Literal": { "String": "x" } })),
+                    "op": ">=", "n": 1 }),
+        ),
+        json!({ "kind": "related_count", "entity": "permit", "where": null, "op": ">=", "n": 1 }),
+    ];
+    for guard in unscoped {
+        let mut doc = playbook_doc();
+        set_guard(&mut doc, guard.clone());
+        assert_eq!(
+            playbook_ids(&doc),
+            vec!["playbook/gate-unscoped"],
+            "{guard}"
+        );
+        // The same document without the playbook kind has no playbook finding.
+        doc["catalog"] = Value::Null;
+        assert!(playbook_ids(&doc).is_empty(), "{guard}");
+    }
+    let scoped = [
+        gate(all_are_clause(run_scope())),
+        gate(
+            json!({ "label": "Stock", "agg": "count", "source": { "builtin": "InventoryStock" },
+                    "where": { "BinOp": ["And",
+                        eq(json!({ "Param": "this.location" }), pcol("location_id")),
+                        { "BinOp": ["Gt", pcol("on_hand"), { "Literal": { "Int": 0 } }] }] },
+                    "op": ">=", "n": 1 }),
+        ),
+        json!({ "kind": "related_count", "entity": "permit", "where": run_scope(), "op": ">=", "n": 1 }),
+    ];
+    for guard in scoped {
+        let mut doc = playbook_doc();
+        set_guard(&mut doc, guard.clone());
+        assert!(playbook_ids(&doc).is_empty(), "{guard}");
+    }
+}
+
+#[test]
+fn every_playbook_stage_is_gated() {
+    let mut doc = playbook_doc();
+    doc["boards"][0]["transitions"][3]["guard"] = Value::Null;
+    assert_eq!(playbook_ids(&doc), vec!["playbook/stage-ungated"]);
+    doc["catalog"] = Value::Null;
+    assert!(playbook_ids(&doc).is_empty());
+
+    // No run board at all.
+    let mut doc = minimal();
+    doc["catalog"] = json!({ "kind": "playbook" });
+    assert_eq!(playbook_ids(&doc), vec!["playbook/stage-ungated"]);
+}
+
+/// A Playbook with its own stages (Workbench): a `<slug>_run` board whose
+/// declared state order defines forward moves.
+fn renamed_playbook_doc() -> Value {
+    let mut doc = minimal();
+    doc["catalog"] = json!({ "kind": "playbook" });
+    let scoped = gate(count_clause("Tasks", "task", run_scope()));
+    let edge = |event: &str, from: &str, to: &str, guard: &Value| json!({ "event": event, "from": from, "to": to, "guard": guard });
+    let states: Vec<Value> = ["Prepare", "Plan", "Build", "Done"]
+        .iter()
+        .map(|s| json!({ "name": s, "is_initial": *s == "Prepare" }))
+        .collect();
+    doc["boards"] = json!([{
+        "entity_name": "renamed_stages_run",
+        "states": states,
+        "transitions": [
+            edge("plan", "Prepare", "Plan", &scoped),
+            edge("build", "Plan", "Build", &scoped),
+            edge("rethink", "Build", "Plan", &Value::Null),
+            edge("finish", "Build", "Done", &scoped)
+        ],
+        "terminal_states": ["Done"],
+        "idempotency": { "parts": ["job", "event", "client_key"] }
+    }]);
+    doc
+}
+
+#[test]
+fn a_playbook_with_its_own_stages_gates_every_forward_move() {
+    assert_eq!(
+        playbook_ids(&renamed_playbook_doc()),
+        Vec::<String>::new(),
+        "a back-move needs no gate"
+    );
+
+    let mut doc = renamed_playbook_doc();
+    doc["boards"][0]["transitions"][1]["guard"] = Value::Null;
+    assert_eq!(playbook_ids(&doc), vec!["playbook/stage-ungated"]);
+
+    // A stage nothing moves forward into.
+    let mut doc = renamed_playbook_doc();
+    doc["boards"][0]["transitions"][3]["from"] = json!("Plan");
+    doc["boards"][0]["transitions"][1]["to"] = json!("Done");
+    assert!(playbook_ids(&doc).contains(&"playbook/stage-ungated".to_owned()));
+
+    // Not a `_run` entity: no run board.
+    let mut doc = renamed_playbook_doc();
+    doc["boards"][0]["entity_name"] = json!("project");
+    assert_eq!(playbook_ids(&doc), vec!["playbook/stage-ungated"]);
+}
+
+/// A Workbench draft on the default six stages names its moves itself; it is
+/// held to "every forward move gated", not to the first-party move names.
+#[test]
+fn a_six_stage_playbook_with_its_own_move_names_is_checked_by_order() {
+    let mut doc = playbook_doc();
+    let names = [
+        "to_planning",
+        "to_executing",
+        "back",
+        "to_verifying",
+        "to_closing",
+        "to_closed",
+    ];
+    for (i, n) in names.iter().enumerate() {
+        doc["boards"][0]["transitions"][i]["event"] = json!(n);
+    }
+    assert_eq!(playbook_ids(&doc), Vec::<String>::new());
+    doc["boards"][0]["transitions"][5]["guard"] = Value::Null;
+    assert_eq!(playbook_ids(&doc), vec!["playbook/stage-ungated"]);
 }

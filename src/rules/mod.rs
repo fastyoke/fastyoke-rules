@@ -16,6 +16,7 @@ pub mod entity;
 pub mod fsm;
 pub mod meta;
 pub mod page;
+pub mod playbook;
 pub mod query;
 pub mod script;
 pub mod seed;
@@ -103,6 +104,7 @@ static ALL: &[&dyn Rule] = &[
     &fsm::UnboundedCycle,
     &fsm::IdempotencyUnstable,
     &fsm::IdempotencyOmitted,
+    &fsm::EnforceActorsEmpty,
     &fsm::TooManyStates,
     &fsm::SlaMalformed,
     &fsm::MissingUiAliases,
@@ -172,4 +174,6 @@ static ALL: &[&dyn Rule] = &[
     &binding::RollupMissingFieldChange,
     &binding::RollupConfigMismatch,
     &binding::UnknownField,
+    &playbook::GateUnscoped,
+    &playbook::StageUngated,
 ];

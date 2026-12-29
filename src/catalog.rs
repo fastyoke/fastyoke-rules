@@ -18,7 +18,7 @@ use crate::report::Severity;
 /// `MAJOR.MINOR`. Adding a rule or lowering a default severity is a minor
 /// bump; renaming an id, raising a severity or changing a profile's
 /// selection is a major bump.
-pub const RULESET_VERSION: &str = "1.7";
+pub const RULESET_VERSION: &str = "1.8";
 
 /// Where a rule's implementation lives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,6 +171,9 @@ pub const CATALOG: &[RuleMeta] = &[
     rule!("fsm/idempotency-omitted", "fsm", Info, "/book/workflows",
         "a workflow names no retry key",
         "write idempotency job, event, client_key", since "1.6"),
+    rule!("fsm/enforce-actors-empty", "fsm", Warning, "/book/workflows",
+        "a workflow enforces actors but no transition names `by`",
+        "add `by <Role>` to the transitions to restrict, or drop `enforce actors`", since "1.8"),
     rule!("fsm/too-many-states", "fsm", Error, "/book/workflows",
         "a board declares more than 50 states",
         "split the workflow, or fold states into a field"),
@@ -396,6 +399,15 @@ pub const CATALOG: &[RuleMeta] = &[
         "a binding's trigger or config names a field its entity does not declare (payloads are schemaless, so a deliberately hidden counter is legitimate; a typo is not)",
         "declare the field, or name one the entity has",
         since "1.1"),
+    // ── playbook/* — Playbook overlays (`catalog { kind playbook }`) ──────
+    rule!("playbook/gate-unscoped", "playbook", Error, "/book/workflows",
+        "a Playbook gate condition counts records without limiting them to this run",
+        "add `playbook_run_id == this` to the condition (over a built-in, a column bound from `this`)",
+        since "1.7"),
+    rule!("playbook/stage-ungated", "playbook", Error, "/book/workflows",
+        "a Playbook has no run board (the six stages, or its own stages on its `<slug>_run` entity), or one of its forward stages has no related-record gate",
+        "declare the run board (Scoping through Closed, or your own stages in order on the run entity) and give each forward transition a `when` over this run's records",
+        since "1.7"),
 ];
 
 /// The catalogue entry of `id`.
@@ -436,7 +448,25 @@ mod tests {
     /// two stay aligned here.
     #[test]
     fn ruleset_version_matches_the_language_site_literal() {
-        assert_eq!(RULESET_VERSION, "1.7");
+        assert_eq!(RULESET_VERSION, "1.8");
+    }
+
+    /// The hand-written stability page states the ruleset version in its
+    /// heading and first sentence; a bump has to update both.
+    #[cfg(fastyoke_monorepo)]
+    #[test]
+    fn stability_page_states_the_ruleset_version() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../web/content-lang/stability.md");
+        let page = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            page.contains(&format!("## Ruleset {RULESET_VERSION}\n")),
+            "heading"
+        );
+        assert!(
+            page.contains(&format!("The ruleset is {RULESET_VERSION}. ")),
+            "first sentence"
+        );
     }
 
     #[cfg(fastyoke_monorepo)]

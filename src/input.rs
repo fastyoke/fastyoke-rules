@@ -106,6 +106,8 @@ pub struct Transition {
     pub idempotency: Vec<String>,
     /// The `fail` state. Empty when the transition does not name one.
     pub fail_state: Option<String>,
+    /// The `by` roles. Empty when the transition names no actor.
+    pub actors: Vec<String>,
 }
 
 /// One board.
@@ -123,6 +125,8 @@ pub struct Board {
     pub guarantee: Vec<String>,
     /// The workflow key atoms. Empty when the workflow does not name one.
     pub idempotency: Vec<String>,
+    /// `enforce actors`: the `by` lists are enforced.
+    pub enforce_actors: bool,
     /// The index in `boards`.
     pub index: usize,
     /// The JSON pointer of this board in the linted input: `/boards/<index>`
@@ -486,6 +490,9 @@ pub struct RuleInput {
     pub tier: Option<Tier>,
     /// Other listings' seed prefixes, when the caller knows them.
     pub known_seed_prefixes: Vec<KnownPrefix>,
+    /// The document's `catalog { kind … }` (`playbook` turns on the
+    /// `playbook/*` rules).
+    pub catalog_kind: Option<String>,
 }
 
 impl RuleInput {
@@ -686,7 +693,14 @@ fn collect_positions(
 // section boundaries into function names.
 #[allow(clippy::too_many_lines)]
 pub fn from_compiled(doc: &Value) -> RuleInput {
-    let mut input = RuleInput::default();
+    let mut input = RuleInput {
+        catalog_kind: doc
+            .get("catalog")
+            .and_then(|c| c.get("kind"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        ..RuleInput::default()
+    };
 
     if let Some(meta) = doc.get("meta") {
         input.meta = Some(Meta {
@@ -746,6 +760,7 @@ pub fn from_compiled(doc: &Value) -> RuleInput {
                 aside: t.get("aside").and_then(Value::as_bool).unwrap_or(false),
                 idempotency: idempotency_parts(t.get("idempotency")),
                 fail_state: opt_str(t, "fail_state"),
+                actors: strings(t.get("actors")),
             })
             .collect();
         let aliases = b
@@ -758,6 +773,10 @@ pub fn from_compiled(doc: &Value) -> RuleInput {
             transitions,
             guarantee: strings(b.get("guarantee")),
             idempotency: idempotency_parts(b.get("idempotency")),
+            enforce_actors: b
+                .get("enforce_actors")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             index: bi,
             pointer: format!("/boards/{bi}"),
         });
@@ -1102,6 +1121,7 @@ pub fn from_schema_json(schema: &Value) -> RuleInput {
             aside: t.get("aside").and_then(Value::as_bool).unwrap_or(false),
             idempotency: idempotency_parts(t.get("idempotency")),
             fail_state: opt_str(t, "fail_state"),
+            actors: strings(t.get("actors")),
         });
     }
     let aliases = schema
@@ -1126,6 +1146,10 @@ pub fn from_schema_json(schema: &Value) -> RuleInput {
         transitions,
         guarantee: strings(schema.get("guarantee")),
         idempotency: idempotency_parts(schema.get("idempotency")),
+        enforce_actors: schema
+            .get("enforce_actors")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         index: 0,
         // The schema is the board: its pointers start at the root.
         pointer: String::new(),
