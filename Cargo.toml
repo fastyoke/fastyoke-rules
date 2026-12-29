@@ -14,7 +14,7 @@ documentation = "https://docs.rs/fastyoke-rules"
 readme = "README.md"
 keywords = ["yoke", "lint", "workflow", "fsm", "low-code"]
 categories = ["development-tools"]
-include = ["src/**/*", "build.rs", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "Cargo.toml"]
+include = ["src/**/*", "build.rs", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE.md", "Cargo.toml"]
 
 # Inlined for the same reason as [package] above — copied verbatim from
 # the repo-root [workspace.lints].

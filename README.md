@@ -94,6 +94,9 @@ Licensed under either of
 
 at your option.
 
+If you pass it on under the Apache License, keep the text of
+[NOTICE.md](https://github.com/fastyoke/fastyoke-rules/blob/main/NOTICE.md) with it, as section 4 of that license asks.
+
 [`CATALOG`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/catalog/constant.CATALOG.html
 [`KNOWN_JSONLOGIC_OPERATORS`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/constant.KNOWN_JSONLOGIC_OPERATORS.html
 [`Profile`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/profile/enum.Profile.html
