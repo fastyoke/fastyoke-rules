@@ -506,7 +506,7 @@ fn is_set_level(value: &Value) -> bool {
     match value {
         Value::Object(map) => {
             let kind = map.get("kind").and_then(Value::as_str);
-            matches!(kind, Some("related_count" | "related_sum"))
+            matches!(kind, Some("related_count" | "related_sum" | "related_all"))
                 || map.contains_key("query")
                 || map.contains_key("Select")
                 || map.values().any(is_set_level)

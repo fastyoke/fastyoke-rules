@@ -10,7 +10,7 @@ this crate, so a document gets the same findings wherever it is checked.
 
 ```toml
 [dependencies]
-fastyoke-rules = "0.1"
+fastyoke-rules = "0.2"
 ```
 
 ## What it checks

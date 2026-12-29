@@ -3,7 +3,7 @@ name = "fastyoke-rules"
 # Values inlined (rather than `.workspace = true`) for the same reason as
 # crates/fastyoke-lang: the crate must build wherever the language crate
 # builds. Keep in sync with the repo-root Cargo.toml.
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.82"
 license = "Apache-2.0"
