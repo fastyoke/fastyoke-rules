@@ -6,7 +6,7 @@ name = "fastyoke-rules"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
-license = "MIT"
+license = "Apache-2.0"
 description = "The Yoke ruleset: one executable lint catalogue for Yoke apps and FSM workflow schemas, evaluated identically by every editor, CLI and server."
 repository = "https://github.com/fastyoke/fastyoke-rules"
 homepage = "https://www.fastyoke.io/lang"
@@ -14,7 +14,7 @@ documentation = "https://docs.rs/fastyoke-rules"
 readme = "README.md"
 keywords = ["yoke", "lint", "workflow", "fsm", "low-code"]
 categories = ["development-tools"]
-include = ["src/**/*", "build.rs", "README.md", "LICENSE", "Cargo.toml"]
+include = ["src/**/*", "build.rs", "README.md", "LICENSE", "NOTICE.md", "Cargo.toml"]
 
 # Inlined for the same reason as [package] above — copied verbatim from
 # the repo-root [workspace.lints].

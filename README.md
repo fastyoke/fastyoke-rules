@@ -6,7 +6,7 @@ this crate, so a document gets the same findings wherever it is checked.
 
 [![crates.io](https://img.shields.io/crates/v/fastyoke-rules.svg)](https://crates.io/crates/fastyoke-rules)
 [![docs.rs](https://docs.rs/fastyoke-rules/badge.svg)](https://docs.rs/fastyoke-rules)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE)
+[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE)
 
 ```toml
 [dependencies]
@@ -87,7 +87,13 @@ can tell which findings a newer ruleset added.
 
 ## License
 
-MIT. See [LICENSE](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE).
+[Apache License, Version 2.0](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE), © 2026 FastYoke, Inc.
+
+If you pass this crate on, or something built from it, section 4 of the license
+asks you to keep our copyright notices and the text of
+[NOTICE.md](https://github.com/fastyoke/fastyoke-rules/blob/main/NOTICE.md), and to say which files you changed.
+
+Version 0.1.0 was released under the MIT license and stays under it.
 
 [`CATALOG`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/catalog/constant.CATALOG.html
 [`KNOWN_JSONLOGIC_OPERATORS`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/constant.KNOWN_JSONLOGIC_OPERATORS.html

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 //! Profiles: a [`Profile`] names the context a document is linted in,
 //! selects the rules that apply there and may lower (never raise) a
