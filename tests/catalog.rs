@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! The catalogue is the contract: every implemented rule is listed, every
 //! listed crate rule is implemented, ids are well-formed and unique.

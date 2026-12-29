@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! The rules: each a unit struct implementing [`Rule`], naming its
 //! catalogue id and checking a [`RuleInput`]. One submodule per family.

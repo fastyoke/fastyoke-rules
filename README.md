@@ -6,7 +6,7 @@ this crate, so a document gets the same findings wherever it is checked.
 
 [![crates.io](https://img.shields.io/crates/v/fastyoke-rules.svg)](https://crates.io/crates/fastyoke-rules)
 [![docs.rs](https://docs.rs/fastyoke-rules/badge.svg)](https://docs.rs/fastyoke-rules)
-[![license: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/fastyoke/fastyoke-rules/blob/main/README.md#license)
+[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE)
 
 ```toml
 [dependencies]
@@ -87,15 +87,13 @@ can tell which findings a newer ruleset added.
 
 ## License
 
-Licensed under either of
+[Apache License, Version 2.0](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE), © 2026 FastYoke, Inc.
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](https://github.com/fastyoke/fastyoke-rules/blob/main/LICENSE-MIT))
+If you pass this crate on, or something built from it, section 4 of the license
+asks you to keep our copyright notices and the text of
+[NOTICE.md](https://github.com/fastyoke/fastyoke-rules/blob/main/NOTICE.md), and to say which files you changed.
 
-at your option.
-
-If you pass it on under the Apache License, keep the text of
-[NOTICE.md](https://github.com/fastyoke/fastyoke-rules/blob/main/NOTICE.md) with it, as section 4 of that license asks.
+Version 0.1.0 was released under the MIT license and stays under it.
 
 [`CATALOG`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/catalog/constant.CATALOG.html
 [`KNOWN_JSONLOGIC_OPERATORS`]: https://docs.rs/fastyoke-rules/latest/fastyoke_rules/constant.KNOWN_JSONLOGIC_OPERATORS.html

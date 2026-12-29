@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! The one graph walk every `fsm/*` rule shares: forward reachability from
 //! the initial state, which states any edge references, and each state's

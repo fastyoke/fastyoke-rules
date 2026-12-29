@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 FastYoke, Inc.
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! `script/*` and `style/*` — component scripts: the grant kind a script may carry, the shared `use` namespace, the
 //! sidecar a component must bring, and the projection that could have
